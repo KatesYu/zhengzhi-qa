@@ -1,0 +1,43 @@
+services:
+  neo4j:
+    image: neo4j:5.15-community
+    container_name: zhengzhi-neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/Zhengzhi2026
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
+      - NEO4J_server_memory_heap_initial__size=512m
+      - NEO4J_server_memory_heap_max__size=1G
+    volumes:
+      - ./neo4j/data:/data
+      - ./neo4j/logs:/logs
+      - ./neo4j/import:/var/lib/neo4j/import
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: zhengzhi-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - ./qdrant/storage:/qdrant/storage
+
+  backend:
+    image: python:3.11-slim
+    container_name: zhengzhi-backend
+    restart: unless-stopped
+    working_dir: /app
+    ports:
+      - "36987:8000"
+    volumes:
+      - ./backend:/app
+      - ./docs:/docs
+    command: tail -f /dev/null
+    depends_on:
+      - neo4j
+      - qdrant
